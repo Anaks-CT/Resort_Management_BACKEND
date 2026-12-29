@@ -1,118 +1,90 @@
 import expressAsyncHandler from "express-async-handler";
-import RoomService from "../../services/room.service";
+import {
+    bookingHoldService,
+    bookingService,
+    roomService,
+    userService,
+} from "../../container";
+import { toUserTier } from "../../domain/pricing/user-tier";
 import { RequestWithUser } from "../../middlewares/auth-middlewares";
-import BookingService from "../../services/booking.service";
-import { IBooking } from "../../interface/booking.interface";
-import UserService from "../../services/user.service";
-import ResortRepositary from "../../repositories/resort.repositary";
-import ResortService from "../../services/resort.service";
-
-interface userPoints {
-    userPointsLeft: number;
-}
-
-const roomService = new RoomService();
-const bookingService = new BookingService();
-const userService = new UserService();
-const resortService = new ResortService();
 
 export const bookingConfirmationPart1 = expressAsyncHandler(
     async (req: RequestWithUser, res) => {
         const {
-            destination: resortId,
+            destination: resort,
             roomDetail,
             date,
             applyPoints,
         } = req.body.bookingForm1Details;
-        await roomService.getAvailableRooms(resortId, roomDetail, date);
-        const roomNumber = await Promise.all(
-            req.body.stayDetails?.map((singleStayDetail: any) =>
+        const stayDetails = req.body.stayDetails ?? [];
+
+        await roomService.getAvailableRooms(resort, roomDetail, date);
+        const roomNumberIds = await Promise.all(
+            stayDetails.map((singleStayDetail: { roomId: string }) =>
                 roomService.addDatesToRoom(date, singleStayDetail.roomId)
             )
         );
-        const { points, type } = await userService.calculateUserPointsAndType(
-            req.user._id
-        );
 
-        const bookingDetails = (await bookingService.createBooking(
-            req.user._id,
-            resortId.id,
+        const { points, type } = await userService.calculateUserPointsAndType(req.user._id);
+
+        const { booking, pointsLeft } = await bookingService.createBooking({
+            userId: req.user._id,
+            resortId: resort.id,
             date,
-            req.body.stayDetails,
-            roomNumber,
-            type,
-            applyPoints && points
-        )) as unknown;
-        const booking = bookingDetails as IBooking & userPoints;
-        await userService.addBookingDetails(req.user._id, booking._doc._id!);
-        const orderDetails = await bookingService.initializePayment(
-            booking._doc.amount.totalCost
-        );
-        if (booking._doc.userPointsLeft) {
-            await userService.updateUserPoints(
-                req.user._id,
-                booking._doc.userPointsLeft
-            );
+            stayDetails,
+            roomNumberIds,
+            tier: toUserTier(type),
+            userPoints: applyPoints ? points : undefined,
+        });
+
+        await userService.addBookingDetails(req.user._id, booking.id);
+        const orderDetails = await bookingService.initializePayment(booking.amount.totalCost);
+
+        if (pointsLeft) {
+            await userService.updateUserPoints(req.user._id, pointsLeft);
         }
-        setTimeout(async () => {
-            const result = await bookingService.deleteBooking(
-                bookingDetails && booking._doc._id
-            );
-            await userService.updateMemberDetails(req.user._id);
-            if (bookingDetails && result) {
-                await userService.removeBookingDetails(
-                    req.user._id,
-                    booking._doc._id!
-                );
-                const details = bookingDetails as IBooking;
-                Promise.all(
-                    details._doc.roomDetail.map((singleRoomDetail: any) =>
-                        roomService.removeDatesFromRoom(
-                            singleRoomDetail.roomTypeId,
-                            singleRoomDetail.roomId,
-                            date
-                        )
-                    )
-                );
-            }
-        }, 30000);
+
+        // The unpaid-booking rule belongs to the booking service, not to the
+        // controller: the controller only says "hold this booking".
+        bookingHoldService.scheduleRelease({
+            userId: req.user._id,
+            booking,
+            date,
+        });
+
         res.json({
             message: "Booking confirmation part 1 successful",
             data: orderDetails,
-            bookingId: booking._doc._id,
+            bookingId: booking.id,
         });
     }
 );
 
 export const verifyPayment = expressAsyncHandler(async (req, res) => {
-    const { orderCreationId, razorpayPaymentId, razorpaySignature, bookingId } =
-        req.body;
+    const { orderCreationId, razorpayPaymentId, razorpaySignature, bookingId } = req.body;
+
     await bookingService.verifyPayment(
         orderCreationId,
         razorpayPaymentId,
         razorpaySignature,
         bookingId
     );
-    const {
-        userId,
-        amount: { taxCost, totalCost, pointsUsed },
-    } = await bookingService.getBookingById(bookingId);
+
+    const booking = await bookingService.getBookingById(bookingId);
     await userService.updateMoneySpentandPoints(
-        userId,
-        taxCost,
-        totalCost,
-        pointsUsed
+        booking.userId,
+        booking.amount.taxCost,
+        booking.amount.totalCost,
+        booking.amount.pointsUsed
     );
+
     res.status(200).json({ message: "Booking verified successfull" });
 });
 
 export const getBookingDetailsOfUser = expressAsyncHandler(
     async (req: RequestWithUser, res) => {
         const { _id: userId } = req.user;
-        const bookingDetails = await bookingService.getBookingDetailsbyId(
-            userId,
-            "user"
-        );
+        const bookingDetails = await bookingService.getBookingsForUser(userId);
         res.status(200).json({
             message: "Booking details fetched successfully",
             data: bookingDetails,
@@ -124,12 +96,11 @@ export const cancelBooking = expressAsyncHandler(
     async (req: RequestWithUser, res) => {
         const { _id: userId } = req.user;
         const { id: bookingId } = req.params;
-        const { amount } = await bookingService.cancelBooking(bookingId);
-        await userService.updateCancelBooking(userId, amount);
-        const bookingDetails = await bookingService.getBookingDetailsbyId(
-            userId,
-            "user"
-        );
+
+        const booking = await bookingService.cancelBooking(bookingId);
+        await userService.updateCancelBooking(userId, booking.amount);
+        const bookingDetails = await bookingService.getBookingsForUser(userId);
+
         res.status(200).json({
             message: "Cancelation successfull",
             data: bookingDetails,
@@ -140,10 +111,7 @@ export const cancelBooking = expressAsyncHandler(
 export const getResortBookings = expressAsyncHandler(
     async (req: RequestWithUser, res) => {
         const { id: resortId } = req.params;
-        const bookingDetails = await bookingService.getBookingDetailsbyId(
-            resortId,
-            "resort"
-        );
+        const bookingDetails = await bookingService.getBookingsForResort(resortId);
         res.status(200).json({
             message: "Booking details fetched successfully",
             data: bookingDetails,
@@ -154,18 +122,17 @@ export const getResortBookings = expressAsyncHandler(
 export const searchSortedBookingDetails = expressAsyncHandler(
     async (req, res) => {
         const { id: resortId } = req.params;
-        const { sortBy, searchInput, sortOrder } = req.body;
-        const searchResult = await bookingService.searchSortBookingService(
+        const { sortBy, sortOrder } = req.body;
+
+        const searchResult = await bookingService.searchSortedBookings(
             resortId,
-            searchInput,
             sortBy,
             sortOrder
         );
+
         res.status(200).json({
             message: "Booking details fetched successfully",
             data: searchResult,
         });
     }
 );
-
-

@@ -1,7 +1,6 @@
-import AuthService from "../../../services/auth.service";
 import expressAsyncHandler from "express-async-handler";
+import { authService } from "../../../container";
 
-const authService = new AuthService();
 
 export const login = expressAsyncHandler(async (req, res) => {
     const { email, password } = req.body;

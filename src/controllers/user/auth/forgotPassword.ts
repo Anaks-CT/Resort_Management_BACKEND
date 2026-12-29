@@ -1,9 +1,6 @@
 import expressAsyncHandler from "express-async-handler";
-import UserService from "../../../services/user.service";
-import AuthService from "../../../services/auth.service";
+import { authService, userService } from "../../../container";
 
-const userService = new UserService();
-const authService = new AuthService();
 
 export const verifyEmail = expressAsyncHandler(async (req, res) => {
     const phone = await userService.forgotPasswordverifyEmail(req.query.email as string)

@@ -1,7 +1,6 @@
-import GallaryService from "../../services/gallary.service";
 import AsyncHandler from "express-async-handler";
+import { gallaryService } from "../../container";
 
-const gallaryService = new GallaryService();
 type BannerType = "largeBanner" | "smallBanner";
 
 export const addBanner = AsyncHandler(async (req, res) => {

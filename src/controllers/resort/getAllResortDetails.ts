@@ -1,7 +1,6 @@
 import asyncHandler from "express-async-handler";
-import ResortService from "../../services/resort.service";
+import { resortService } from "../../container";
 
-const resortService = new ResortService();
 
 export const getAllResortDetails = asyncHandler( async (req, res) => {
     const  resort  = await resortService.allResortDetails()

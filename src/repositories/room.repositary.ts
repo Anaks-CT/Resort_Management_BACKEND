@@ -2,11 +2,19 @@ import { BaseRepository } from "./baseRepositary";
 import { ObjectId } from "mongodb";
 import roomModel from "../models/room.model";
 import { IRoom } from "../interface/room.interface";
+import { RoomBookingReader } from "./interfaces/room-repository.interface";
 
-class RoomRespositary extends BaseRepository {
+class RoomRespositary extends BaseRepository implements RoomBookingReader {
     constructor() {
         super(roomModel);
     }
+    async findRoomTypeWithPackage(roomTypeId: string, packageId: string): Promise<IRoom | null> {
+        return await roomModel.findOne({
+            _id: roomTypeId,
+            "packages._id": packageId,
+        });
+    }
+
     async getCountOfRoomByResortId(resortId: string) {
         return await roomModel.find({ resortId: resortId }).count();
     }
