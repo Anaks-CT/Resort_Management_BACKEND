@@ -1,7 +1,6 @@
-import CompanyService from "../../services/company.service";
 import asyncHandler from "express-async-handler";
+import { companyService } from "../../container";
 
-const companyService = new CompanyService();
 
 export const addFaq = asyncHandler(async (req, res) => {
     const { question, answer } = req.body;

@@ -1,11 +1,8 @@
 
 import { RequestWithUser } from "../../middlewares/auth-middlewares";
-import RoomService from "../../services/room.service";
 import asyncHandler from "express-async-handler";
-import UserService from "../../services/user.service";
+import { roomService, userService } from "../../container";
 
-const roomService = new RoomService();
-const userService = new UserService();
 
 export const addRoom = asyncHandler(async (req, res) => {
     const {roomData} = req.body

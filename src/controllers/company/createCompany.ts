@@ -1,7 +1,6 @@
 import { RequestHandler } from "express";
-import CompanyService from "../../services/company.service";
+import { companyService } from "../../container";
 
-const companyService = new CompanyService();
 
 export const createCompany: RequestHandler = async (req, res, next) => {
     const { companyName, bannerDetails,circleBanners, faqs } = req.body;

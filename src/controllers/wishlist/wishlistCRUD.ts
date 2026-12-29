@@ -1,11 +1,10 @@
 
 import RoomService from "../../services/room.service";
 import asyncHandler from "express-async-handler";
-import WishlistService from "../../services/wishllist.service";
 import UserService from "../../services/user.service";
 import { RequestWithUser } from "../../middlewares/auth-middlewares";
+import { wishlistService } from "../../container";
 
-const wishlistService = new WishlistService();
 const userService = new UserService()
 
 export const addToWishlist = asyncHandler(async (req: RequestWithUser, res) => {

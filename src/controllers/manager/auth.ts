@@ -2,13 +2,9 @@ import asyncHandler from "express-async-handler";
 import AuthService from "../../services/auth.service";
 import ErrorResponse from "../../error/errorResponse";
 import { IManager } from "../../interface/manager.interface";
-import ManagerService from "../../services/manager.service";
-import ResortService from "../../services/resort.service";
+import { authService, managerService, resortService } from "../../container";
 // import AuthService from "../../../services/user.service/auth.user.service";
 
-const authService = new AuthService();
-const managerService = new ManagerService();
-const resortService = new ResortService();
 
 export const login = asyncHandler(async (req, res) => {
     const { email, password } = req.body;

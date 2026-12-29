@@ -1,8 +1,7 @@
 import asyncHandler from "express-async-handler";
-import ManagerService from "../../services/manager.service";
 import RoomService from "../../services/room.service";
+import { managerService } from "../../container";
 
-const managerService = new ManagerService();
 const roomService = new RoomService()
 
 

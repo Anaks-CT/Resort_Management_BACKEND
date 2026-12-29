@@ -1,8 +1,7 @@
 import { RequestHandler } from "express";
-import GallaryService from "../../services/gallary.service";
 import AsyncHandler from "express-async-handler";
+import { gallaryService } from "../../container";
 
-const gallaryService = new GallaryService();
 
 export const addCommunityPic = AsyncHandler(async (req, res) => {
     const { image } = req.body;

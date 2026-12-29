@@ -1,14 +1,18 @@
 import { IUser } from "../interface/user.interface";
 import userModel from "../models/user.model";
-import { user } from "../routes/user.routes";
 import { BaseRepository } from "./baseRepositary";
+import { BookingUserReader } from "./interfaces/user-repository.interface";
 import { ObjectId } from "mongodb";
 import  { isValidObjectId } from "mongoose";
 
 
-class UserRepository extends BaseRepository {
+class UserRepository extends BaseRepository implements BookingUserReader {
     constructor() {
         super(userModel);
+    }
+
+    async findUser(userId: string): Promise<IUser | null> {
+        return await userModel.findById(userId);
     }
 
     async changePassword(email: string, password: string) {

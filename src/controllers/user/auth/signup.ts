@@ -1,8 +1,7 @@
 import ErrorResponse from "../../../error/errorResponse";
-import AuthService from "../../../services/auth.service";
 import asyncHandler from "express-async-handler";
+import { authService } from "../../../container";
 
-const authService = new AuthService();
 
 export const signup = asyncHandler(async (req, res, next) => {
     const { name, phone, email, password } = req.body;

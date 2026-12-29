@@ -1,8 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { RequestHandler } from "express";
-import CompanyService from "../../services/company.service";
+import { companyService } from "../../container";
 
-const companyService = new CompanyService();
 
 export const getCompanyDetails: RequestHandler = async (req, res, next) => {
     try {

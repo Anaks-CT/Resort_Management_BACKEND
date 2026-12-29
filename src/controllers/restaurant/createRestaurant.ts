@@ -1,8 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import ErrorResponse from "../../error/errorResponse";
-import RestaurantService from "../../services/restaurant.service";
+import { restaurantService } from "../../container";
 
-const restaurantService = new RestaurantService();
 
 export const createRestaurant = async (
   req: Request,

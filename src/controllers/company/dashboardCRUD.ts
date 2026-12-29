@@ -1,13 +1,10 @@
 import expressAsyncHandler from "express-async-handler";
-import BookingService from "../../services/booking.service";
-import UserService from "../../services/user.service";
-import ResortService from "../../services/resort.service";
-import RoomService from "../../services/room.service";
-
-const bookingService = new BookingService();
-const userService = new UserService();
-const resortService = new ResortService();
-const roomService = new RoomService();
+import {
+    bookingReportService,
+    resortService,
+    roomService,
+    userService,
+} from "../../container";
 
 export const getAdminDashboardDetails = expressAsyncHandler(
     async (req, res) => {
@@ -19,10 +16,10 @@ export const getAdminDashboardDetails = expressAsyncHandler(
             totalResort,
             resorts,
         ] = await Promise.all([
-            bookingService.getMonthlyRevenue(),
-            bookingService.getResortRevenue(),
+            bookingReportService.monthlyRevenue(),
+            bookingReportService.resortRevenue(),
             userService.getNumberOfUsers(),
-            bookingService.getBookingCounts(),
+            bookingReportService.bookingCount(),
             resortService.getResortCount(),
             resortService.allResortDetails(),
         ]);
@@ -47,9 +44,9 @@ export const getResortDashboardDetails = expressAsyncHandler(
             await Promise.all([
                 roomService.calculateResortRoomOccupancyRate(resortId),
                 userService.getNumberOfUsers(),
-                bookingService.getBookingCounts(resortId),
-                bookingService.getResortRevenue(resortId),
-                bookingService.getMonthlyRevenue(resortId),
+                bookingReportService.bookingCount(resortId),
+                bookingReportService.resortRevenue(resortId),
+                bookingReportService.monthlyRevenue(resortId),
             ]);
 
         res.json({
@@ -58,7 +55,7 @@ export const getResortDashboardDetails = expressAsyncHandler(
             totalUser,
             totalBooking,
             resortRevenue: resortRevenue[0]?.totalRevenue,
-            monthlyRevenue
+            monthlyRevenue,
         });
     }
 );

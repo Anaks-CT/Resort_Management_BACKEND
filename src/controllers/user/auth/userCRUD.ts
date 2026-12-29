@@ -1,8 +1,7 @@
 import asyncHandler from "express-async-handler"
-import UserService from "../../../services/user.service";
 import { RequestWithUser } from "../../../middlewares/auth-middlewares";
+import { userService } from "../../../container";
 
-const userService = new UserService();
 
 
 export const getUserDetail = asyncHandler( async (req: RequestWithUser, res) => {

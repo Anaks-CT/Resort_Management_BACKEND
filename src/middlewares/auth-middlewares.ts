@@ -3,10 +3,7 @@ import jwt from "jsonwebtoken";
 import ErrorResponse from "../error/errorResponse";
 import validator from "validator";
 import { Request } from "express";
-import UserService from "../services/user.service";
-import ManagerService from "../services/manager.service";
-const userService = new UserService();
-const managerService = new ManagerService();
+import { managerService, userService } from "../container";
 export interface RequestWithUser extends Request {
     user?: any;
 }

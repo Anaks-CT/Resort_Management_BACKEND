@@ -1,11 +1,10 @@
 
 import { RequestHandler } from "express";
-import GallaryService from "../../services/gallary.service";
 import expressAsyncHandler from "express-async-handler";
 import { RequestWithUser } from "../../middlewares/auth-middlewares";
 import ResortService from "../../services/resort.service";
+import { gallaryService } from "../../container";
 
-const gallaryService = new GallaryService();
 const resortService = new ResortService()
 
 export const gallaryDetails =expressAsyncHandler( async (req, res) => {
